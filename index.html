@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Stock Tracker — Fast Inventory by Item Code, Size &amp; Qty</title>
+  <meta name="description" content="Installable offline-ready retail stock tracker for managing item codes, sizes, quantities, photos, and fast add/subtract inventory updates." />
+
+  <!-- PWA & iOS Home Screen -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Stock Tracker" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4f0" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#16181d" />
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="index.css" />
+</head>
+<body>
+  <!-- Hidden file inputs -->
+  <input id="rowImageInput" type="file" accept="image/*" class="hidden" />
+  <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-icon">
+          <img src="assets/icon-192.png" alt="Stock Tracker logo" width="40" height="40" />
+        </div>
+        <div class="brand-text">
+          <h1>Stock Tracker</h1>
+          <p class="brand-sub tabular">
+            <span id="headerStats">0 items · 0 total qty</span>
+            <span id="offlineBadge" class="hidden" title="Working offline">
+              <span class="offline-dot"></span> Offline
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="openWeeklyBtn" type="button" class="btn" title="Weekly reduced stock report (Saturday to Thursday)">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+          </svg>
+          <span>Weekly</span>
+          <span id="weeklyBadgeCount" class="btn-badge tabular">0</span>
+        </button>
+
+        <button id="openDataModalBtn" type="button" class="btn" title="Export CSV or Backup/Restore JSON">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span>Backup</span>
+        </button>
+
+        <button id="installAppBtn" type="button" class="btn btn-icon" title="Add to iPhone or device Home Screen" aria-label="Install app">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+          </svg>
+        </button>
+
+        <button id="themeToggleBtn" type="button" class="btn btn-icon" title="Switch light or dark theme" aria-label="Toggle color theme">
+          <svg id="themeIconSun" class="hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+          <svg id="themeIconMoon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main" style="display:flex;flex-direction:column;gap:18px;">
+      <!-- Summary Strip -->
+      <section aria-label="Inventory summary" class="stats-strip">
+        <article class="stat-card">
+          <div class="stat-label">Items</div>
+          <div id="statItems" class="stat-value tabular">0</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Total Qty</div>
+          <div id="statTotalQty" class="stat-value tabular">0</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Out / Low</div>
+          <div id="statLowOut" class="stat-value tabular">0</div>
+        </article>
+      </section>
+
+      <!-- Quick Add Bar -->
+      <section aria-label="Add stock item" class="panel">
+        <form id="addItemForm" class="add-form">
+          <div class="field">
+            <span class="field-label">Photo</span>
+            <div class="photo-picker">
+              <label for="addImageInput" id="addImageSlot" class="photo-btn" title="Upload item photo">
+                <svg id="addImageIcon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                </svg>
+                <img id="addImagePreview" alt="Selected item preview" class="hidden" />
+              </label>
+              <button id="clearAddImageBtn" type="button" class="photo-clear-btn hidden" title="Remove photo" aria-label="Remove selected photo">×</button>
+              <input id="addImageInput" type="file" accept="image/*" class="hidden" />
+            </div>
+          </div>
+
+          <div class="field field-code">
+            <label for="addCode" class="field-label">Item Code</label>
+            <input id="addCode" type="text" required placeholder="e.g. A-101" autocomplete="off" class="input input-mono" />
+          </div>
+
+          <div class="field field-size">
+            <label for="addSize" class="field-label">Size</label>
+            <input id="addSize" type="text" list="sizeSuggestions" required placeholder="M, L, 42" autocomplete="off" class="input input-upper" />
+            <datalist id="sizeSuggestions">
+              <option value="XS"></option>
+              <option value="S"></option>
+              <option value="M"></option>
+              <option value="L"></option>
+              <option value="XL"></option>
+              <option value="XXL"></option>
+              <option value="38"></option>
+              <option value="39"></option>
+              <option value="40"></option>
+              <option value="41"></option>
+              <option value="42"></option>
+              <option value="43"></option>
+              <option value="44"></option>
+            </datalist>
+          </div>
+
+          <div class="field field-qty">
+            <label for="addQty" class="field-label">Qty</label>
+            <input id="addQty" type="number" min="0" step="1" value="1" required class="input tabular" />
+          </div>
+
+          <div class="field field-submit">
+            <button id="addSubmitBtn" type="submit" class="btn btn-primary add-submit-btn">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span>Add</span>
+            </button>
+          </div>
+        </form>
+        <p class="form-hint">Tap any photo box to upload or preview. Matching Item Code + Size adds directly to existing qty.</p>
+      </section>
+
+      <!-- Search & Filter Toolbar -->
+      <section aria-label="Search and filter inventory" class="toolbar">
+        <div class="search-wrap">
+          <svg class="search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          <input id="searchInput" type="search" placeholder="Search item code or size..." class="input search-input" />
+        </div>
+
+        <div class="filter-controls">
+          <button id="filterAllBtn" type="button" data-filter="all" aria-pressed="true" class="chip">All</button>
+          <button id="filterLowBtn" type="button" data-filter="low" aria-pressed="false" class="chip">Low ≤5</button>
+          <button id="filterOutBtn" type="button" data-filter="out" aria-pressed="false" class="chip">Out 0</button>
+          <select id="sortSelect" aria-label="Sort inventory" class="sort-select">
+            <option value="code">Code A–Z</option>
+            <option value="qty-asc">Qty: Low → High</option>
+            <option value="qty-desc">Qty: High → Low</option>
+            <option value="recent">Recently Updated</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Desktop Table -->
+      <section aria-label="Stock table" class="table-shell">
+        <div class="table-scroll">
+          <table class="stock-table">
+            <thead>
+              <tr>
+                <th style="width:70px;">Photo</th>
+                <th>Item Code</th>
+                <th>Size</th>
+                <th class="col-qty">Qty</th>
+                <th>Subtract / Add Stock</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="stockTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Mobile Card List -->
+      <section id="stockMobileList" aria-label="Stock items" class="mobile-list"></section>
+
+      <!-- Empty State -->
+      <section id="emptyState" class="empty-state hidden">
+        <p id="emptyTitle" class="empty-title">No items found</p>
+        <p id="emptySubtitle" class="empty-desc">Enter an Item Code, Size, and Qty above to start tracking stock.</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Edit Item -->
+  <div id="editModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="editModalTitle">Edit Item</h2>
+        <button id="closeEditModalBtn" type="button" class="btn btn-ghost btn-icon" aria-label="Close edit dialog">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="editItemForm">
+        <div class="modal-body">
+          <input type="hidden" id="editId" />
+
+          <div class="edit-photo-row">
+            <div class="edit-photo-box">
+              <img id="editImagePreview" alt="Item preview" class="hidden" />
+              <svg id="editImagePlaceholder" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" />
+              </svg>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <label for="editImageInput" class="btn" style="cursor:pointer;">Upload Photo</label>
+                <button id="removeEditImageBtn" type="button" class="btn btn-ghost btn-danger-text hidden">Remove</button>
+                <input id="editImageInput" type="file" accept="image/*" class="hidden" />
+              </div>
+              <span style="font-size:0.75rem;color:var(--ink-muted);">Auto-resized for fast offline storage</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="editCode" class="field-label">Item Code</label>
+            <input id="editCode" type="text" required class="input input-mono" />
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="editSize" class="field-label">Size</label>
+              <input id="editSize" type="text" list="sizeSuggestions" required class="input input-upper" />
+            </div>
+            <div class="field">
+              <label for="editQty" class="field-label">Qty</label>
+              <input id="editQty" type="number" min="0" step="1" required class="input tabular" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button id="cancelEditBtn" type="button" class="btn">Cancel</button>
+          <button id="saveEditBtn" type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Image Lightbox -->
+  <div id="imageModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="imageModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="imageModalTitle" class="code-label"></h2>
+        <button id="closeImageModalBtn" type="button" class="btn btn-ghost btn-icon" aria-label="Close photo preview">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="lightbox-stage">
+        <img id="lightboxImg" alt="Item full preview" class="lightbox-img" />
+      </div>
+      <div class="modal-foot modal-foot-split">
+        <button id="lightboxRemoveBtn" type="button" class="btn btn-ghost btn-danger-text">Remove Photo</button>
+        <div style="display:flex;gap:8px;">
+          <button id="lightboxReplaceBtn" type="button" class="btn">Change Photo</button>
+          <button id="lightboxDoneBtn" type="button" class="btn btn-primary">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Backup & CSV -->
+  <div id="dataModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="dataModalTitle">Export &amp; Backup</h2>
+        <button id="closeDataModalBtn" type="button" class="btn btn-ghost btn-icon" aria-label="Close backup dialog">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;font-size:0.83rem;color:var(--ink-secondary);">
+          Export a spreadsheet CSV (<code>item_code, size, qty</code>) or save a full JSON backup including all item photos so you can move data between devices.
+        </p>
+        <div class="backup-grid">
+          <button id="exportCsvBtn" type="button" class="btn btn-primary">Export CSV</button>
+          <button id="exportJsonBtn" type="button" class="btn">Backup JSON</button>
+          <button id="triggerImportJsonBtn" type="button" class="btn">Restore JSON</button>
+          <button id="loadSamplesBtn" type="button" class="btn">Load Samples</button>
+        </div>
+      </div>
+      <div class="modal-foot modal-foot-split">
+        <span style="font-size:0.75rem;color:var(--ink-muted);">Reset inventory list</span>
+        <button id="clearAllBtn" type="button" class="btn btn-sub">Clear All Items</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Install / Add to iPhone Home Screen -->
+  <div id="installModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="installModalTitle">Install on Your Device</h2>
+        <button id="closeInstallModalBtn" type="button" class="btn btn-ghost btn-icon" aria-label="Close install instructions">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <button id="nativeInstallBtn" type="button" class="btn btn-primary hidden" style="width:100%;height:42px;">
+          Install Stock Tracker App
+        </button>
+        <div>
+          <p style="margin:0 0 8px;font-size:0.84rem;font-weight:600;">On iPhone (Safari):</p>
+          <ol class="install-steps">
+            <li>Open this app's URL in <strong>Safari</strong>.</li>
+            <li>Tap the <strong>Share</strong> icon at the bottom of the screen.</li>
+            <li>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+          </ol>
+        </div>
+        <div>
+          <p style="margin:0 0 8px;font-size:0.84rem;font-weight:600;">On Android (Chrome):</p>
+          <ol class="install-steps">
+            <li>Tap the <strong>⋮ Menu</strong> button in Chrome.</li>
+            <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="doneInstallBtn" type="button" class="btn btn-primary">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Weekly Report (Saturday to Thursday) -->
+  <div id="weeklyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="weeklyModalTitle">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-head">
+        <h2 id="weeklyModalTitle">Weekly Reduced Stock (Sat–Thu)</h2>
+        <button id="closeWeeklyModalBtn" type="button" class="btn btn-ghost btn-icon" aria-label="Close weekly report">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="week-nav">
+          <button id="prevWeekBtn" type="button" class="btn btn-icon" title="Previous week" aria-label="Previous week">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+          </button>
+          <div class="week-range-label">
+            <div id="weekRangeText" class="week-range-dates tabular"></div>
+            <div id="weekRangeSub" class="week-range-sub">Saturday to Thursday only</div>
+          </div>
+          <button id="nextWeekBtn" type="button" class="btn btn-icon" title="Next week" aria-label="Next week">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="week-kpi-row">
+          <div class="week-kpi">
+            <div class="week-kpi-label">Reduced Qty</div>
+            <div id="weekTotalReduced" class="week-kpi-val tabular">0</div>
+          </div>
+          <div class="week-kpi">
+            <div class="week-kpi-label">Items</div>
+            <div id="weekUniqueItems" class="week-kpi-val tabular">0</div>
+          </div>
+          <div class="week-kpi">
+            <div class="week-kpi-label">Logs</div>
+            <div id="weekLogCount" class="week-kpi-val tabular">0</div>
+          </div>
+        </div>
+
+        <div class="weekly-tabs">
+          <div style="display:flex;gap:6px;">
+            <button id="weeklyTabSummary" type="button" data-weekly-tab="summary" aria-pressed="true" class="chip">Summary</button>
+            <button id="weeklyTabDetail" type="button" data-weekly-tab="detail" aria-pressed="false" class="chip">Detailed Log</button>
+          </div>
+          <button id="clearWeekLogBtn" type="button" class="btn btn-ghost btn-danger-text" style="height:32px;font-size:0.75rem;">Clear This Week</button>
+        </div>
+
+        <div id="weeklyList" class="weekly-list"></div>
+        <div id="weeklyEmpty" class="weekly-empty hidden">
+          No stock reductions recorded between Saturday and Thursday of this week yet. Whenever you reduce any item qty, it saves here automatically.
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div class="weekly-actions">
+          <button id="shareWeeklyFileBtn" type="button" class="btn btn-primary" style="height:40px;">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+            </svg>
+            <span>Send / Share File</span>
+          </button>
+          <button id="downloadWeeklyFileBtn" type="button" class="btn" style="height:40px;">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span>Download CSV</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="toast-stack" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
